@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sport Car Racing Game</title>
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #2e7d32;
+  text-align: center;
+  user-select: none;
+}
+#score { color: white; font-size: 24px; }
+#gameArea {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  margin: 20px auto;
+  background: #555;
+  overflow: hidden;
+  border: 2px solid #333;
+}
+.car {
+  position: absolute;
+  width: 50px;
+  height: 100px;
+  bottom: 10px;
+  border-radius: 10px;
+}
+.obstacle {
+  position: absolute;
+  width: 50px;
+  height: 100px;
+  border-radius: 10px;
+}
+.roadLine {
+  position: absolute;
+  width: 10px;
+  height: 60px;
+  background: white;
+  left: 195px;
+}
+</style>
+</head>
+<body>
+
+<h2>Sport Car Racing Game</h2>
+<div id="score">Distance: 0</div>
+<select id="carSelect">
+  <option value="red">Red Car</option>
+  <option value="blue">Blue Car</option>
+  <option value="yellow">Yellow Car</option>
+  <option value="green">Green Car</option>
+  <option value="purple">Purple Car</option>
+  <option value="orange">Orange Car</option>
+</select>
+<button onclick="startGame()">Start Race</button>
+
+<div id="gameArea"></div>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+const scoreDisplay = document.getElementById('score');
+const carSelect = document.getElementById('carSelect');
+
+let player, carColor;
+let obstacles = [];
+let distance = 0;
+let speed = 5;
+let carPosition = 175;
+let gameOver = false;
+
+// Road lines
+let roadLines = [];
+for(let i=0;i<10;i++){
+  const line = document.createElement('div');
+  line.classList.add('roadLine');
+  line.style.top = (i*60) + 'px';
+  gameArea.appendChild(line);
+  roadLines.push(line);
+}
+
+// Move road lines
+function moveRoadLines(){
+  for(let line of roadLines){
+    let top = parseInt(line.style.top);
+    top += speed;
+    if(top >= 600) top = -60;
+    line.style.top = top + 'px';
+  }
+}
+
+// Create player car
+function createPlayer() {
+  player = document.createElement('div');
+  player.classList.add('car');
+  player.style.background = carColor;
+  player.style.left = carPosition + 'px';
+  player.style.bottom = '10px';
+  gameArea.appendChild(player);
+}
+
+// Move car left/right
+document.addEventListener('keydown', e => {
+  if(!player) return;
+  if(e.key === 'ArrowLeft' && carPosition > 0) carPosition -= 20;
+  if(e.key === 'ArrowRight' && carPosition < 350) carPosition += 20;
+  player.style.left = carPosition + 'px';
+});
+
+// Create random obstacles (other cars)
+function createObstacle() {
+  const obs = document.createElement('div');
+  obs.classList.add('obstacle');
+  const colors = ['red','blue','yellow','green','purple','orange'];
+  obs.style.background = colors[Math.floor(Math.random()*colors.length)];
+  const lane = Math.floor(Math.random()*8);
+  obs.style.left = (lane*50) + 'px';
+  obs.style.top = '-120px';
+  gameArea.appendChild(obs);
+  obstacles.push(obs);
+}
+
+// Check collision
+function checkCollision(obs){
+  const obsTop = parseInt(obs.style.top);
+  const obsLeft = parseInt(obs.style.left);
+  if(obsTop + 100 > 500 && obsTop < 600){
+    if(Math.abs(obsLeft - carPosition) < 50){
+      return true;
+    }
+  }
+  return false;
+}
+
+// Move obstacles
+function moveObstacles() {
+  for(let i=0;i<obstacles.length;i++){
+    let obs = obstacles[i];
+    let top = parseInt(obs.style.top);
+    top += speed;
+    obs.style.top = top + 'px';
+    
+    if(checkCollision(obs)){
+      alert('Race Over! Distance: '+distance);
+      gameOver = true;
+      location.reload();
+    }
+    
+    if(top > 600){
+      gameArea.removeChild(obs);
+      obstacles.splice(i,1);
+      i--;
+      distance++;
+      scoreDisplay.innerText = 'Distance: ' + distance;
+      if(distance % 5 === 0) speed++;
+    }
+  }
+}
+
+// Game loop
+function gameLoop() {
+  if(gameOver) return;
+  moveRoadLines();
+  if(Math.random() < 0.03) createObstacle();
+  moveObstacles();
+  requestAnimationFrame(gameLoop);
+}
+
+// Start game
+function startGame(){
+  carColor = carSelect.value;
+  createPlayer();
+  gameLoop();
+}
+</script>
+
+</body>
+</html>
